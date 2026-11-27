@@ -17,8 +17,8 @@ function mockConcept(vocal: boolean, refs: string, imageCount: number) {
     instruments: ['electric piano', 'soft drums', 'warm bass', 'analog synth pad'],
     vocalType: vocal ? 'soft breathy female vocal' : '',
     emotionalArc: '조용한 혼잣말로 시작해 후렴에서 감정이 터지고, 마지막엔 여운을 남기며 끝나요.',
-    styleTags: [rainy ? 'lo-fi city pop' : 'cinematic indie pop', 'dreamy', 'electric piano', 'warm bass', vocal ? 'soft female vocal' : 'instrumental', `${rainy ? 84 : 96} bpm`],
-    excludeStyles: vocal ? ['heavy metal'] : ['vocals', 'heavy metal'],
+    styleTags: [rainy ? 'lo-fi city pop' : 'cinematic indie pop', 'dreamy', 'electric piano', 'warm bass', 'deep bass', 'Electric Piano', '808 bass', 'punchy 808', vocal ? 'soft female vocal' : 'instrumental', `${rainy ? 84 : 96} bpm`],
+    excludeStyles: vocal ? ['No Autotune', 'heavy metal', 'EDM'] : ['without autotune', 'heavy metal', 'EDM', 'no EDM'],
     sections: [
       { tag: 'Intro', label: '인트로', mood: '고요함', instruments: '빗소리 + 전자 피아노', direction: '앰비언스로 공간을 연다', hint: 'rain ambience, soft keys', lyrics: '' },
       { tag: 'Verse 1', label: '1절', mood: '담담함', instruments: '피아노, 가벼운 드럼', direction: '장면 묘사 위주', hint: 'laid-back groove', lyrics: L('젖은 신호등 불빛 아래\n너의 우산 끝을 바라봐\n아무 말도 못 한 채로\n버스는 또 지나가') },

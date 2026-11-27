@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../ctx'
 import { regenerateSection } from '../ai/songAI'
 import { uid } from '../lib/id'
+import { normalizeExcludes } from '../generators/styles'
 import type { Concept, Section, Version } from '../types'
 import { useProject } from './projectCtx'
 import VocalControls from './VocalControls'
@@ -107,6 +108,8 @@ export default function ReviewTab() {
                   <dd>{c.vocalType || '-'}</dd>
                 </>
               )}
+              <dt>제외</dt>
+              <dd>{(view.vocal ? c.excludeStyles : ['vocals', ...c.excludeStyles.filter((e) => e !== 'vocals')]).map((e) => 'no ' + e).join(', ') || '-'}</dd>
               <dt>감정 흐름</dt>
               <dd>{c.emotionalArc}</dd>
             </dl>
@@ -202,7 +205,7 @@ function HeadEditor({ c, vocal, onSave }: { c: Concept; vocal: boolean; onSave: 
       {inp('instruments', '악기', '쉼표로 구분')}
       {vocal && inp('vocalType', '보컬 스타일 (영어)')}
       {inp('styleTags', 'Suno 스타일 태그', '쉼표로 구분, 앞쪽이 더 중요')}
-      {inp('excludeStyles', '빼고 싶은 스타일', '쉼표로 구분')}
+      {inp('excludeStyles', '빼고 싶은 스타일', '쉼표로 구분 · Suno 스타일 끝에 "no ○○"로 붙어요')}
       <button
         className="btn primary"
         onClick={() =>
@@ -216,7 +219,7 @@ function HeadEditor({ c, vocal, onSave }: { c: Concept; vocal: boolean; onSave: 
             instruments: splitList(f.instruments),
             vocalType: vocal ? f.vocalType : '',
             styleTags: splitList(f.styleTags),
-            excludeStyles: splitList(f.excludeStyles),
+            excludeStyles: normalizeExcludes(splitList(f.excludeStyles)),
           })
         }
       >

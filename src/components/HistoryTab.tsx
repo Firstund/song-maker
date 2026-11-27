@@ -15,6 +15,7 @@ const fields: { k: keyof Concept; label: string }[] = [
   { k: 'instruments', label: '악기' },
   { k: 'vocalType', label: '보컬' },
   { k: 'styleTags', label: '스타일 태그' },
+  { k: 'excludeStyles', label: '제외(no)' },
   { k: 'emotionalArc', label: '감정 흐름' },
 ]
 const show = (v: unknown) => (Array.isArray(v) ? v.join(', ') : String(v ?? ''))

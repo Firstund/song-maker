@@ -4,6 +4,7 @@ import { mockComplete } from '../src/ai/mock'
 import { normalizeConcept } from '../src/ai/songAI'
 import { buildSunoPackage, fitTags } from '../src/generators/suno'
 import { lineDiff } from '../src/lib/diff'
+import { dedupeStyles, mergeStyles, normalizeExcludes } from '../src/generators/styles'
 import type { Version } from '../src/types'
 
 const ver = (vocal: boolean, raw: Record<string, unknown>): Version => ({
@@ -36,8 +37,14 @@ describe('suno package', () => {
     const pkg = buildSunoPackage(v, { styleLimit: 1000 })
     expect(pkg.lyrics.startsWith('[Instrumental]')).toBe(true)
     expect(pkg.lyrics).not.toContain('should be dropped')
-    expect(pkg.style).toContain('instrumental')
-    expect(pkg.exclude).toContain('vocals')
+    expect(pkg.style.startsWith('instrumental, ')).toBe(true)
+    expect(pkg.style).toContain('no vocals')
+    expect(pkg.style).toMatch(/no autotune, no heavy metal, no edm$/)
+    expect(pkg.excluded.every((e) => e.startsWith('no '))).toBe(true)
+    expect(pkg.style.match(/no edm/g)?.length).toBe(1)
+    expect(pkg.style.toLowerCase().match(/electric piano/g)?.length).toBe(1)
+    expect(pkg.style).not.toContain('punchy 808')
+    expect(pkg.style).not.toContain('deep bass')
   })
   it('fitTags dedupes and drops overflow', () => {
     const r = fitTags(['pop', 'Pop', 'a'.repeat(10), 'b'.repeat(10)], 16)
@@ -59,5 +66,31 @@ describe('normalizeConcept', () => {
 describe('lineDiff', () => {
   it('marks changes', () => {
     expect(lineDiff('a\nb\nc', 'a\nx\nc').map((l) => l.kind)).toEqual(['same', 'del', 'add', 'same'])
+  })
+})
+
+describe('merged styles', () => {
+  it('normalizes excludes', () => {
+    expect(normalizeExcludes(['No Vocals', 'without autotune', 'EDM', 'no edm', ' no  no Trap ', 'a, b'])).toEqual(['vocals', 'autotune', 'edm', 'trap', 'a', 'b'])
+  })
+  it('dedupes near duplicates', () => {
+    const r = dedupeStyles(['distorted electric guitar', 'overdriven electric guitar', '808 bass', 'punchy 808', 'Synth Pop', 'synth pop', 'electric piano', 'piano'])
+    expect(r.kept).toEqual(['distorted electric guitar', '808 bass', 'Synth Pop', 'electric piano', 'piano'])
+  })
+  it('instrumental leads, no vocals added, vocal tags and excluded positives removed', () => {
+    const m = mergeStyles(['electro punk', 'hyperpop', 'female vocal', 'EDM', 'no autotune'], ['edm'], { instrumental: true, limit: 1000 })
+    expect(m.text).toBe('instrumental, electro punk, hyperpop, no vocals, edm'.replace(', edm', ', no edm, no autotune'))
+  })
+  it('truncates positives but keeps no tags', () => {
+    const many = Array.from({ length: 80 }, (_, i) => `style${i}`)
+    const m = mergeStyles(many, ['autotune', 'edm'], { instrumental: true, limit: 200 })
+    expect(m.text.length).toBeLessThanOrEqual(200)
+    expect(m.text.endsWith('no vocals, no autotune, no edm')).toBe(true)
+    expect(m.text.startsWith('instrumental, style0')).toBe(true)
+    expect(m.dropped.length).toBeGreaterThan(0)
+  })
+  it('vocal song gets no forced no vocals', () => {
+    const m = mergeStyles(['ballad', 'soft female vocal'], ['autotune'], { instrumental: false, limit: 1000 })
+    expect(m.text).toBe('ballad, soft female vocal, no autotune')
   })
 })

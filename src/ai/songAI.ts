@@ -3,6 +3,7 @@ import { uid } from '../lib/id'
 import type { Attachment, ChatMessage, Concept, LyricLang, Section, TakeFeedback } from '../types'
 import { complete } from './index'
 import { extractJson } from './parse'
+import { isNegativeTag, normalizeExcludes } from '../generators/styles'
 import { baseSystem, conceptUser, reviseUser, sectionUser, takeSystem, takeUser } from './prompts'
 import type { AIPart, AIRequest } from './types'
 
@@ -25,6 +26,7 @@ export function normalizeSection(raw: Record<string, unknown>, vocal: boolean, k
 
 export function normalizeConcept(raw: Record<string, unknown>, vocal: boolean, prev?: Concept): Concept {
   const secs = Array.isArray(raw.sections) ? (raw.sections as Record<string, unknown>[]) : []
+  const tags = arr(raw.styleTags)
   const bpm = Number(String(raw.bpm ?? '').match(/\d+/)?.[0] ?? 0)
   return {
     title: str(raw.title) || prev?.title || '제목 미정',
@@ -37,8 +39,9 @@ export function normalizeConcept(raw: Record<string, unknown>, vocal: boolean, p
     instruments: arr(raw.instruments),
     vocalType: vocal ? str(raw.vocalType) : '',
     emotionalArc: str(raw.emotionalArc),
-    styleTags: arr(raw.styleTags),
-    excludeStyles: arr(raw.excludeStyles),
+    styleTags: tags.filter((t) => !isNegativeTag(t)),
+    // 내부에는 "no" 없이 기본형으로 저장, Suno 문자열 만들 때 "no "를 붙인다
+    excludeStyles: normalizeExcludes([...arr(raw.excludeStyles), ...tags.filter(isNegativeTag)]),
     sections: secs.map((s, i) => normalizeSection(s, vocal, prev?.sections[i]?.tag === str(s.tag) ? prev.sections[i].id : undefined)),
     notes: str(raw.notes),
   }

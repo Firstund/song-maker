@@ -78,10 +78,22 @@ with sync_playwright() as p:
     expect(page.get_by_role('link', name=re.compile('suno'))).to_be_visible()
     shot(page, '08-produce-suno.png')
     shot(page, '08b-produce-suno-full.png', full=True)
-    page.get_by_role('button', name='📋 스타일 복사').click()
+    # 제외 목록 고치기 → 합쳐진 Styles에 반영
+    page.fill('input[placeholder^="예: autotune"]', 'No Autotune, heavy metal, EDM, without trap')
+    page.get_by_role('button', name='제외 목록 저장 (새 버전)').click()
+    expect(page.locator('.copy-field').first.locator('textarea')).to_have_value(re.compile('no trap$'))
+    page.get_by_role('button', name='📋 Styles 복사').click()
     expect(page.get_by_role('button', name='✓ 복사됨')).to_be_visible()
     clip = page.evaluate('navigator.clipboard.readText()')
+    print('MERGED STYLES:', clip)
     assert '104 bpm' in clip.lower(), clip
+    assert clip.endswith('no autotune, no heavy metal, no edm, no trap'), clip
+    assert clip.lower().count('electric piano') == 1 and 'punchy 808' not in clip, clip
+    assert page.get_by_text('제외할 스타일 복사').count() == 0
+    page.locator('.copy-field').first.scroll_into_view_if_needed()
+    page.evaluate('window.scrollBy(0, -60)')
+    page.wait_for_timeout(2600)
+    shot(page, '14-merged-styles.png')
     lyr = page.locator('.copy-field').nth(1).locator('textarea').input_value()
     assert lyr.startswith('[Intro: '), lyr[:40]
     assert '[Chorus' in lyr and '[Verse 1' in lyr
@@ -97,7 +109,7 @@ with sync_playwright() as p:
     shot(page, '09-takes-feedback.png')
     shot(page, '09b-takes-feedback-full.png', full=True)
     page.get_by_role('button', name='🔁 다음 버전 만들기').click()
-    expect(page.get_by_text(re.compile('v6 · '))).to_be_visible(timeout=10000)
+    expect(page.get_by_text(re.compile('v7 · '))).to_be_visible(timeout=10000)
 
     page.locator('.tabbar button', has_text='음원').click()
     page.get_by_role('button', name='🏁 이 곡으로 완성').click()

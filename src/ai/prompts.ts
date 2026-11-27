@@ -11,8 +11,8 @@ const SCHEMA = `{
   "instruments": ["english instrument names"],
   "vocalType": "보컬이면 english vocal description (e.g. soft breathy female vocal), 연주곡이면 \\"\\"",
   "emotionalArc": "곡 전체 감정 흐름 (한국어, 1~2문장)",
-  "styleTags": ["short english tags for Suno style box, most important first, 6-14 tags"],
-  "excludeStyles": ["english styles to avoid"],
+  "styleTags": ["short english tags for Suno style box, most important first, 6-12 tags, no duplicates or near-duplicates"],
+  "excludeStyles": ["english sounds/styles to AVOID, written WITHOUT the word no (e.g. \"autotune\", \"edm\"), 2-6 items"],
   "sections": [
     {
       "tag": "Intro | Verse 1 | Pre-Chorus | Chorus | Verse 2 | Bridge | Final Chorus | Outro | Interlude | Drop | Build-up ...",
@@ -36,6 +36,7 @@ export function baseSystem(vocal: boolean, lang: LyricLang): string {
     vocal
       ? `이 곡은 보컬 곡이다. 가사 언어: ${LANG_LABEL[lang]}. 각 section의 lyrics를 채운다. 후렴은 기억에 남는 반복 구절을 넣고, 1절/2절은 이미지·설명 속 구체적인 장면을 쓴다. 한 줄은 너무 길지 않게.`
       : '이 곡은 연주곡(보컬 없음)이다. lyrics는 모두 빈 문자열 "" 로 두고, 대신 section마다 mood/instruments/direction/hint를 구체적으로 쓴다. styleTags에 "instrumental"을 넣고 vocalType은 "" 로 둔다.',
+    'Suno 스타일 칸은 styleTags와 excludeStyles를 "tag, tag, ..., no x, no y" 한 줄로 합쳐 쓰고 1000자 제한이 있다. styleTags는 짧고 겹치지 않게 쓴다: 같은 악기를 꾸밈말만 바꿔 두 번 쓰지 말 것 (예: "distorted electric guitar"와 "overdriven electric guitar" 중 하나만, "808 bass"와 "punchy 808" 중 하나만). genre/mood/instruments에 이미 있는 말을 styleTags에 똑같이 반복하지 말 것. styleTags에는 "no ..." 태그를 넣지 말고, 빼고 싶은 것은 excludeStyles에만 쓴다.',
     '곡 구조는 보통 4~9개 section. 전체 길이는 2~4분을 목표로 한다.',
     '반드시 아래 JSON 형식 하나만 출력한다. 다른 말, 마크다운, 코드펜스 금지.',
     SCHEMA,

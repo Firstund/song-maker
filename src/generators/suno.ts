@@ -1,7 +1,8 @@
 import type { Concept, Version } from '../types'
 import type { GenPackage, GeneratorBackend } from './types'
+import { mergeStyles } from './styles'
 
-export const SUNO_LIMITS = { style: 1000, exclude: 1000, lyrics: 5000, title: 80 }
+export const SUNO_LIMITS = { style: 1000, lyrics: 5000, title: 80 }
 export const SUNO_CREATE_URL = 'https://suno.com/create'
 
 const clean = (s: string) => s.replace(/[[\]{}]/g, '').replace(/\s+/g, ' ').trim()
@@ -32,8 +33,7 @@ export function styleTagList(c: Concept, vocal: boolean): string[] {
     ...c.mood,
     ...c.instruments,
     c.key,
-    vocal ? c.vocalType : 'instrumental',
-    vocal ? '' : 'no vocals',
+    vocal ? c.vocalType : '',
   ].filter(Boolean)
 }
 
@@ -55,9 +55,8 @@ export function buildLyrics(c: Concept, vocal: boolean): string {
 export function buildSunoPackage(v: Version, opts: { styleLimit: number }): GenPackage {
   const c = v.concept
   const warnings: string[] = []
-  const style = fitTags(styleTagList(c, v.vocal), opts.styleLimit)
+  const style = mergeStyles(styleTagList(c, v.vocal), c.excludeStyles, { instrumental: !v.vocal, limit: opts.styleLimit })
   if (style.dropped.length) warnings.push(`스타일 칸 글자 수(${opts.styleLimit}자) 때문에 뺀 태그: ${style.dropped.join(', ')}`)
-  const excl = fitTags([...c.excludeStyles, ...(v.vocal ? [] : ['vocals', 'singing'])], SUNO_LIMITS.exclude)
   let lyrics = buildLyrics(c, v.vocal)
   if (lyrics.length > SUNO_LIMITS.lyrics) {
     warnings.push(`가사가 ${lyrics.length}자라서 Suno 한도(${SUNO_LIMITS.lyrics}자)에 맞게 뒤를 잘랐어요. 구조를 줄이는 걸 추천해요.`)
@@ -68,7 +67,7 @@ export function buildSunoPackage(v: Version, opts: { styleLimit: number }): GenP
     title = title.slice(0, SUNO_LIMITS.title)
     warnings.push('제목을 80자로 줄였어요.')
   }
-  return { title, style: style.text, exclude: excl.text, lyrics, instrumental: !v.vocal, warnings }
+  return { title, style: style.text, excluded: style.negatives, deduped: style.deduped, lyrics, instrumental: !v.vocal, warnings }
 }
 
 export const sunoBackend: GeneratorBackend = {
