@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PROVIDER_INFO, complete } from '../ai'
 import { useApp } from '../ctx'
 import type { ProviderId, Settings } from '../lib/settings'
+import { DEFAULT_GEMINI_MODEL, GEMINI_MODEL_CHOICES } from '../ai/geminiApi'
 
 export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { settings, setSettings, toast } = useApp()
@@ -53,8 +54,16 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
             </a>
             <label className="field">
               모델
-              <input value={s.geminiModel} onChange={(e) => up({ geminiModel: e.target.value.trim() })} />
+              <input list="gemini-models" data-testid="gemini-model" value={s.geminiModel} onChange={(e) => up({ geminiModel: e.target.value.trim() })} />
+              <datalist id="gemini-models">
+                {GEMINI_MODEL_CHOICES.map((m) => (
+                  <option key={m.id} value={m.id}>{m.label}</option>
+                ))}
+              </datalist>
             </label>
+            <p className="muted small">
+              기본 {DEFAULT_GEMINI_MODEL}. 모델이 없어졌다는 오류(404)가 나면 쓸 수 있는 최신 Flash 모델을 자동으로 찾아 바꿔요.
+            </p>
           </div>
         )}
         {s.provider === 'openai-compat' && (

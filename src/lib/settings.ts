@@ -1,3 +1,5 @@
+import { DEFAULT_GEMINI_MODEL, migrateGeminiModel } from '../ai/geminiApi'
+
 export type ProviderId = 'gemini' | 'openai-compat' | 'openai' | 'mock'
 
 export interface Settings {
@@ -17,7 +19,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   provider: 'gemini',
   geminiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: DEFAULT_GEMINI_MODEL,
   compatBaseUrl: 'http://localhost:1234/v1',
   compatKey: 'lm-studio',
   compatModel: 'qwen/qwen3-vl-8b',
@@ -32,7 +34,8 @@ const KEY = 'song-maker.settings'
 export function loadSettings(): Settings {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-    return { ...DEFAULT_SETTINGS, ...s }
+    const merged = { ...DEFAULT_SETTINGS, ...s }
+    return { ...merged, geminiModel: migrateGeminiModel(merged.geminiModel) }
   } catch {
     return { ...DEFAULT_SETTINGS }
   }

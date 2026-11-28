@@ -27,6 +27,16 @@ export default function App() {
     setS(s)
     saveSettings(s)
   }, [])
+  useEffect(() => {
+    // Gemini 모델이 자동으로 바뀌면(옛 모델 404) 화면 상태도 맞추기
+    const on = (e: Event) => {
+      const model = (e as CustomEvent<string>).detail
+      setS((cur) => ({ ...cur, geminiModel: model }))
+      setToast({ msg: `Gemini 모델을 ${model}(으)로 자동 변경했어요`, kind: 'ok', id: Date.now() })
+    }
+    window.addEventListener('gemini-model-changed', on)
+    return () => window.removeEventListener('gemini-model-changed', on)
+  }, [])
   const toast = useCallback((msg: string, kind: 'ok' | 'err' = 'ok') => {
     const id = Date.now()
     setToast({ msg, kind, id })
